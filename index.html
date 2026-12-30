@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>School bus terminal</title>
+    <meta name="description" content="Which buses will be late, before the bell rings. A demonstration with simulated buses." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Entanglix Tech" />
+    <meta property="og:title" content="School bus terminal" />
+    <meta property="og:description" content="Which buses will be late, before the bell rings. A demonstration with simulated buses." />
+    <meta property="og:url" content="https://alanhuang116.github.io/school-bus-demo/" />
+    <meta property="og:image" content="https://alanhuang116.github.io/school-bus-demo/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The terminal at 7:18 in the morning: 74% expected on time, a list of buses and a map" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23ffb800'/%3E%3Cpath d='M7 7h18v9H7zM7 20h5v4H7zM20 20h5v4h-5z' fill='%2314171a'/%3E%3C/svg%3E" />
+    <link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* the yellow, the letters and the 64 places that the page itself shows while it opens, in the same spot */
+      @font-face { font-family: Overpass; font-weight: 100 900; ascent-override: 96%; descent-override: 26%; line-gap-override: 0%; src: url(overpass.woff2) format('woff2'); }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { position: fixed; inset: 0; display: grid; place-items: center; background: #ffb800; color: #14171a; font: 400 16px/1.35 Overpass, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; }
+      main { position: relative; width: min(476px, 100vw - 40px); }
+      h1 { font-weight: 800; font-size: 40px; line-height: 1.15; letter-spacing: -0.02em; }
+      #say { margin: 2px 0 26px; }
+      .lot { display: grid; grid-template-columns: repeat(32, 11px); gap: 4px; }
+      .lot i { height: 11px; background: rgba(20, 23, 26, 0.16); }
+      .lot .on { background: #14171a; }
+      a, button { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+      :focus-visible { outline: 3px solid #14171a; outline-offset: 3px; }
+      .about { position: absolute; top: 100%; left: 0; right: 0; padding-top: 30px; }
+      .about p + p { margin-top: 12px; }
+      /* a phone: the film first, the page only if it is asked for */
+      .ask { display: none; }
+      .phone .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+      .phone .lot, .phone .film { display: none; }
+      .ask a { padding: 14px 18px 12px; border-radius: 3px; background: #14171a; color: #fff; font-weight: 800; font-size: 18px; line-height: 1.2; text-decoration: none; }
+      @media (max-width: 515px) { h1 { font-size: 34px; } .lot { grid-template-columns: repeat(16, 1fr); } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>School bus terminal</h1>
+      <p id="say">Loading</p>
+      <div class="lot"></div>
+      <p class="ask"><a href="https://alanhuang116.github.io/school-bus-film/">Watch the film</a><button type="button">Open it anyway</button></p>
+      <div class="about">
+        <p>A demonstration on the real roads of Flagler County, Florida. The buses, their riders and the delays are simulated. This is not a service of Flagler Schools.</p>
+        <p class="film"><a href="https://alanhuang116.github.io/school-bus-film/">Watch the film</a>, two minutes</p>
+      </div>
+      <noscript><p>Please switch on JavaScript for this page.</p></noscript>
+    </main>
+    <script>
+      // The page lies beside this one, packed into a single file: page.bin, made by deploy.js. It is fetched here, so that one sees how much
+      // has arrived, and then takes the place of this one. Further windows of the page come through here as well.
+      (async () => {
+        const $ = s => document.querySelector(s), say = t => ($('#say').textContent = t), lot = Array.from({ length: 64 }, () => $('.lot').appendChild(document.createElement('i')));
+        if (!window.DecompressionStream || !document.createElement('canvas').getContext('webgl2')) return say('This browser cannot draw the map. Please open the page in a current version of Chrome or Edge, on a computer.');
+        if (Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer: coarse)').matches) {
+          say('It is made for a computer. On a phone, the film shows you what it does.');
+          document.body.classList.add('phone');
+          await new Promise(r => ($('.ask button').onclick = r));
+          document.body.classList.remove('phone');
+          say('Loading');
+          const q = new URLSearchParams(location.search); q.set('quality', 0); history.replaceState(null, '', '?' + q + location.hash); // with the simplest streets
+        }
+        let page;
+        try {
+          const answer = await fetch('page.bin', { cache: 'no-cache' }), size = +answer.headers.get('content-length') || 16e6, parts = [], from = answer.body.getReader();
+          if (!answer.ok) throw answer.status;
+          for (let n = 0, r; !(r = await from.read()).done; ) { parts.push(r.value); n += r.value.length; for (let i = 0; i < Math.min(64, (64 * n) / size); i++) lot[i].className = 'on'; }
+          page = await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        } catch { return say('The page did not arrive. Please check the connection and load it again.'); }
+        document.open();
+        document.write(page);
+        document.close();
+      })();
+    </script>
+  </body>
+</html>
